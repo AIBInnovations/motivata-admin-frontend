@@ -143,8 +143,8 @@ function JobApplications() {
                       <p className="text-sm text-gray-600 font-medium">{app.job.title} · {app.job.company}</p>
                     )}
                     <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-gray-500">
-                      <span className="flex items-center gap-1"><Mail className="h-3 w-3" />{app.email}</span>
                       {app.phone && <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{app.phone}</span>}
+                      {app.email && <span className="flex items-center gap-1"><Mail className="h-3 w-3" />{app.email}</span>}
                       <span>{new Date(app.createdAt).toLocaleDateString()}</span>
                     </div>
 
