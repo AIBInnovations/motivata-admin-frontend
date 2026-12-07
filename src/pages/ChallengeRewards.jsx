@@ -90,11 +90,23 @@ function ChallengeRewards() {
 
   useEffect(() => {
     let cancelled = false;
-    challengeService
-      .getAll({ limit: 100, isActive: true, sortBy: 'title', sortOrder: 'asc' })
-      .then((res) => {
-        if (!cancelled && res.success) setChallenges(res.data?.challenges || []);
-      });
+    const loadAllChallenges = async () => {
+      const all = [];
+      for (let page = 1; page <= 50; page += 1) {
+        const res = await challengeService.getAll({
+          page,
+          limit: 100,
+          isActive: true,
+          sortBy: 'title',
+          sortOrder: 'asc',
+        });
+        if (!res.success) break;
+        all.push(...(res.data?.challenges || []));
+        if (!res.data?.pagination?.hasNextPage) break;
+      }
+      if (!cancelled) setChallenges(all);
+    };
+    loadAllChallenges();
     return () => {
       cancelled = true;
     };
