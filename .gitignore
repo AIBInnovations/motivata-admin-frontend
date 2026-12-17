@@ -8,6 +8,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 
+.env
 .claude
 
 node_modules
@@ -16,6 +17,7 @@ dist-ssr
 *.local
 
 # Editor directories and files
+.vscode/*
 !.vscode/extensions.json
 .idea
 .DS_Store
@@ -35,4 +37,3 @@ docs
 /docs/FRONTEND_PROMPT_WITHDRAWAL_FEATURE.md
 /docs/MOBILE_APP_INTEGRATION_PROMPT.md
 /docs/MULTI_SELECT_ADMIN_PROMPT.md
-config.bat
