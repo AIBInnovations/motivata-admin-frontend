@@ -110,6 +110,7 @@ function ScanQR() {
   const [isValidating, setIsValidating] = useState(false);
   const [rewardStatus, setRewardStatus] = useState(null);
   const [isRedeeming, setIsRedeeming] = useState(false);
+  const [manualCode, setManualCode] = useState('');
 
   const html5QrCodeRef = useRef(null);
   const scannerContainerId = useRef(`qr-scanner-${Date.now()}`).current; // Unique ID per component instance
@@ -668,6 +669,17 @@ function ScanQR() {
     }
   };
 
+  const handleManualCode = (event) => {
+    event.preventDefault();
+    const typed = manualCode.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const letters = typed.length === 13 && typed.startsWith('MOT') ? typed.slice(3) : typed;
+    if (letters.length !== 10) {
+      toast.error('Enter the full code, for example MOT-ABCDE-23456');
+      return;
+    }
+    onScanSuccess(`MOT-${letters.slice(0, 5)}-${letters.slice(5)}`);
+  };
+
   /**
    * Consume a reward code - one time only
    */
@@ -1073,6 +1085,31 @@ function ScanQR() {
               )}
             </div>
           )}
+
+          <form onSubmit={handleManualCode} className="mb-5 flex flex-col sm:flex-row sm:items-end gap-2">
+            <div className="flex-1">
+              <label htmlFor="reward-code" className="block text-sm font-medium text-gray-700 mb-1">
+                Reward code
+              </label>
+              <input
+                id="reward-code"
+                type="text"
+                value={manualCode}
+                onChange={(e) => setManualCode(e.target.value.toUpperCase())}
+                placeholder="MOT-ABCDE-23456"
+                maxLength={20}
+                autoComplete="off"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono outline-none focus:border-gray-800"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={!manualCode.trim() || isValidating}
+              className="px-4 py-2 bg-gray-800 text-white rounded-lg text-sm font-medium hover:bg-gray-900 disabled:opacity-50"
+            >
+              {isValidating ? 'Checking...' : 'Check code'}
+            </button>
+          </form>
 
           {/* Scanner Container */}
           {showScanner && (

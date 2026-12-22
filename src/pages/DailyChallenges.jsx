@@ -19,6 +19,7 @@ import { formatApiError } from '../services/api.service';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Badge from '../components/ui/Badge';
+import FileUpload from '../components/ui/FileUpload';
 
 const SOURCE_CUSTOM = 'custom';
 const SOURCE_LINKED = 'linked';
@@ -29,6 +30,7 @@ const defaultForm = {
   challengeId: '',
   title: '',
   description: '',
+  imageUrl: '',
   isActive: true,
 };
 
@@ -174,6 +176,7 @@ function DailyChallenges() {
       challengeId: linkedId,
       title: entry.title || '',
       description: entry.description || '',
+      imageUrl: entry.imageUrl || '',
       isActive: entry.isActive ?? true,
     });
     setFormErrors({});
@@ -201,11 +204,12 @@ function DailyChallenges() {
 
     const payload =
       form.source === SOURCE_LINKED
-        ? { challengeId: form.challengeId, title: '', description: '', isActive: form.isActive }
+        ? { challengeId: form.challengeId, title: '', description: '', imageUrl: form.imageUrl, isActive: form.isActive }
         : {
             challengeId: null,
             title: form.title.trim(),
             description: form.description.trim(),
+            imageUrl: form.imageUrl,
             isActive: form.isActive,
           };
 
@@ -421,6 +425,9 @@ function DailyChallenges() {
 
                 {entry ? (
                   <>
+                    {entry.imageUrl && (
+                      <img src={entry.imageUrl} alt="" className="w-16 aspect-video rounded object-cover flex-shrink-0" />
+                    )}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-sm text-gray-900">
@@ -586,6 +593,14 @@ function DailyChallenges() {
               </div>
             </>
           )}
+
+          <FileUpload
+            label="Image (optional)"
+            value={form.imageUrl}
+            onUpload={(url) => setForm((p) => ({ ...p, imageUrl: url || '' }))}
+            folder="daily-challenges"
+            placeholder="Shown on top of the challenge card. A wide 16:9 picture fits best."
+          />
 
           <label className="flex items-center gap-2 text-sm text-gray-700">
             <input

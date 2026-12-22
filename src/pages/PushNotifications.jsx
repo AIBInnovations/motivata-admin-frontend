@@ -11,13 +11,22 @@ const AUDIENCE_OPTIONS = [
   { value: 'ALL', label: 'Everyone on the app' },
   { value: 'MEMBERS', label: 'Members only' },
   { value: 'CHALLENGE', label: 'People doing a challenge' },
+  { value: 'CHALLENGE_CATEGORY', label: 'People doing a challenge category' },
 ];
+
+const audienceTarget = (audience, challengeId, challengeCategory) => {
+  if (audience === 'CHALLENGE') return { challengeId };
+  if (audience === 'CHALLENGE_CATEGORY') return { challengeCategory };
+  return {};
+};
 
 function PushNotifications() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [audience, setAudience] = useState('ALL');
   const [challengeId, setChallengeId] = useState('');
+  const [challengeCategory, setChallengeCategory] = useState('');
+  const [categories, setCategories] = useState([]);
   const [challenges, setChallenges] = useState([]);
   const [challengesError, setChallengesError] = useState(null);
   const [recipients, setRecipients] = useState(null);
@@ -45,20 +54,23 @@ function PushNotifications() {
       if (!cancelled) setChallenges(all);
     };
     loadAll();
+    challengeService.getCategories().then((res) => {
+      if (!cancelled && res.success) setCategories(res.data?.categories || []);
+    });
     return () => {
       cancelled = true;
     };
   }, []);
 
   useEffect(() => {
-    if (audience === 'CHALLENGE' && !challengeId) {
+    if ((audience === 'CHALLENGE' && !challengeId) || (audience === 'CHALLENGE_CATEGORY' && !challengeCategory)) {
       setRecipients(null);
       return;
     }
     let cancelled = false;
     setCounting(true);
     pushNotificationService
-      .countAudience({ audience, ...(audience === 'CHALLENGE' ? { challengeId } : {}) })
+      .countAudience({ audience, ...audienceTarget(audience, challengeId, challengeCategory) })
       .then((res) => {
         if (cancelled) return;
         setRecipients(res.success ? res.data?.recipients ?? 0 : null);
@@ -69,7 +81,7 @@ function PushNotifications() {
     return () => {
       cancelled = true;
     };
-  }, [audience, challengeId]);
+  }, [audience, challengeId, challengeCategory]);
 
   const trimmedTitle = title.trim();
   const canSend =
@@ -77,6 +89,7 @@ function PushNotifications() {
     trimmedTitle.length <= TITLE_MAX &&
     body.trim().length <= BODY_MAX &&
     (audience !== 'CHALLENGE' || !!challengeId) &&
+    (audience !== 'CHALLENGE_CATEGORY' || !!challengeCategory) &&
     !sending;
 
   const handleSend = async () => {
@@ -88,7 +101,7 @@ function PushNotifications() {
       title: trimmedTitle,
       body: body.trim(),
       audience,
-      ...(audience === 'CHALLENGE' ? { challengeId } : {}),
+      ...audienceTarget(audience, challengeId, challengeCategory),
     });
     setSending(false);
     if (res.success) {
@@ -133,7 +146,7 @@ function PushNotifications() {
       <div className="bg-white rounded-xl shadow-sm p-5 space-y-5">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Who should get it?</label>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {AUDIENCE_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
@@ -168,6 +181,27 @@ function PushNotifications() {
           </div>
         )}
 
+        {audience === 'CHALLENGE_CATEGORY' && (
+          <div>
+            <label htmlFor="challenge-category" className="block text-sm font-medium text-gray-700 mb-1">
+              Category
+            </label>
+            <select
+              id="challenge-category"
+              value={challengeCategory}
+              onChange={(e) => setChallengeCategory(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:border-gray-800 outline-none"
+            >
+              <option value="">Select a category</option>
+              {categories.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <div className="flex items-center gap-2 text-sm text-gray-600">
           <Users className="h-4 w-4" />
           {counting ? (
@@ -175,7 +209,13 @@ function PushNotifications() {
               <Loader2 className="h-3 w-3 animate-spin" /> Counting…
             </span>
           ) : recipients === null ? (
-            <span>{audience === 'CHALLENGE' ? 'Pick a challenge to see how many people get it' : 'Could not count the audience'}</span>
+            <span>
+              {audience === 'CHALLENGE' && !challengeId
+                ? 'Pick a challenge to see how many people get it'
+                : audience === 'CHALLENGE_CATEGORY' && !challengeCategory
+                  ? 'Pick a category to see how many people get it'
+                  : 'Could not count the audience'}
+            </span>
           ) : (
             <span>
               {recipients} {recipients === 1 ? 'person' : 'people'} will get this

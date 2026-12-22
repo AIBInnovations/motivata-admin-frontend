@@ -2,6 +2,7 @@ export const ADMIN_PAGES = [
   { id: 'dashboard', label: 'Dashboard', path: '/dashboard' },
   { id: 'events', label: 'Events', path: '/events' },
   { id: 'enrollments', label: 'Enrollments', path: '/enrollments' },
+  { id: 'payments', label: 'Payments', path: '/payments' },
   { id: 'users', label: 'Users', path: '/users' },
   { id: 'admins', label: 'Admins', path: '/admins' },
   { id: 'job-posts', label: 'Job Posts', path: '/job-posts' },

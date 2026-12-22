@@ -122,6 +122,12 @@ function Memberships() {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showNotesModal, setShowNotesModal] = useState(false);
   const [deleteMembershipId, setDeleteMembershipId] = useState(null);
+  const [bulkText, setBulkText] = useState('');
+  const [bulkPlanId, setBulkPlanId] = useState('');
+  const [bulkNotes, setBulkNotes] = useState('');
+  const [bulkSubmitting, setBulkSubmitting] = useState(false);
+  const [bulkError, setBulkError] = useState(null);
+  const [bulkResult, setBulkResult] = useState(null);
 
   const currency = useMemo(
     () => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }),
@@ -377,6 +383,42 @@ function Memberships() {
       );
     }
     setIsSubmittingMembership(false);
+  };
+
+  const bulkPhones = useMemo(() => {
+    const found = (bulkText.match(/(?:\+?91[- ]?)?[6-9](?:[- ]?\d){9}(?!\d)/g) || [])
+      .map((chunk) => chunk.replace(/\D/g, '').slice(-10))
+      .filter((phone) => /^[6-9]\d{9}$/.test(phone));
+    return [...new Set(found)];
+  }, [bulkText]);
+
+  const handleBulkFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    setBulkText((current) => (current ? `${current}\n${text}` : text));
+    e.target.value = '';
+  };
+
+  const handleBulkCreate = async (e) => {
+    e.preventDefault();
+    if (!canManage || bulkPhones.length === 0) return;
+    setBulkSubmitting(true);
+    setBulkError(null);
+    setBulkResult(null);
+    const result = await membershipService.createUserMembershipsBulk({
+      phones: bulkPhones,
+      membershipPlanId: bulkPlanId,
+      adminNotes: bulkNotes.trim() || undefined,
+    });
+    if (result.success) {
+      setBulkResult(result.data);
+      setBulkText('');
+      fetchMemberships(1);
+    } else {
+      setBulkError(formatApiError(result.error || result.message, 'Failed to add the list', { withField: true }));
+    }
+    setBulkSubmitting(false);
   };
 
   const handleCheckStatus = async () => {
@@ -946,6 +988,108 @@ function Memberships() {
                 </div>
               </form>
             </div>
+          </div>
+
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-4" data-testid="bulk-members">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <UserPlus className="h-5 w-5 text-gray-800" />
+                <h2 className="text-lg font-semibold text-gray-900">Add a member list</h2>
+              </div>
+              <p className="text-sm text-gray-500">
+                Paste phone numbers or upload a .txt or .csv file. Each number gets the plan below and full app access when it logs in.
+              </p>
+            </div>
+            {bulkError && (
+              <div className="flex items-center gap-2 px-3 py-2 bg-red-50 border border-red-200 text-red-700 rounded-lg">
+                <XCircle className="h-4 w-4" />
+                <span className="text-sm">{bulkError}</span>
+              </div>
+            )}
+            <form onSubmit={handleBulkCreate} className="grid gap-4 lg:grid-cols-2">
+              <div className="space-y-2">
+                <textarea
+                  rows={8}
+                  value={bulkText}
+                  onChange={(e) => setBulkText(e.target.value)}
+                  placeholder={'9876543210\n9123456780\n+91 98765 01234'}
+                  aria-label="Phone numbers"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg font-mono text-sm focus:border-gray-800 outline-none"
+                />
+                <div className="flex items-center justify-between text-sm">
+                  <label className="inline-flex items-center gap-2 text-gray-700 cursor-pointer">
+                    <FileText className="h-4 w-4" />
+                    <span className="underline">Upload .txt or .csv</span>
+                    <input type="file" accept=".txt,.csv,text/plain,text/csv" onChange={handleBulkFile} className="hidden" />
+                  </label>
+                  <span className="font-medium text-gray-900" data-testid="bulk-count">
+                    {bulkPhones.length} valid {bulkPhones.length === 1 ? 'number' : 'numbers'}
+                  </span>
+                </div>
+              </div>
+              <div className="space-y-3">
+                <select
+                  value={bulkPlanId}
+                  onChange={(e) => setBulkPlanId(e.target.value)}
+                  required
+                  aria-label="Plan for the list"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 focus:border-gray-800 outline-none"
+                >
+                  <option value="">Select plan</option>
+                  {planOptions.map((plan) => (
+                    <option key={plan._id} value={plan._id}>
+                      {plan.name} - {currency.format(plan.price || 0)}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={bulkNotes}
+                  onChange={(e) => setBulkNotes(e.target.value)}
+                  placeholder="Note for these memberships (optional)"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:border-gray-800 outline-none"
+                />
+                <p className="text-xs text-gray-500">
+                  Numbers that already have an active membership are skipped. Amount paid is saved as 0.
+                </p>
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={bulkSubmitting || bulkPhones.length === 0 || !bulkPlanId}
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-gray-900 text-white rounded-lg hover:bg-gray-800 disabled:opacity-60"
+                  >
+                    {bulkSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                    Add {bulkPhones.length || ''} {bulkPhones.length === 1 ? 'member' : 'members'}
+                  </button>
+                </div>
+              </div>
+            </form>
+            {bulkResult && (
+              <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 space-y-2 text-sm" data-testid="bulk-result">
+                <p className="flex items-center gap-2 font-semibold text-gray-900">
+                  <CheckCircle2 className="h-4 w-4 text-green-600" />
+                  {bulkResult.created.length} added to {bulkResult.plan?.name}
+                  {bulkResult.skipped.length > 0 && `, ${bulkResult.skipped.length} already active`}
+                  {bulkResult.invalid.length > 0 && `, ${bulkResult.invalid.length} not valid`}
+                </p>
+                {bulkResult.created.length > 0 && (
+                  <p className="text-gray-600">
+                    {bulkResult.created.filter((c) => !c.hasAppAccount).length} of them have not opened the app yet. Access unlocks when they sign in with this number.
+                  </p>
+                )}
+                {bulkResult.skipped.length > 0 && (
+                  <ul className="text-gray-600 list-disc pl-5">
+                    {bulkResult.skipped.slice(0, 10).map((s) => (
+                      <li key={s.phone}>{s.phone}: {s.reason}</li>
+                    ))}
+                    {bulkResult.skipped.length > 10 && <li>and {bulkResult.skipped.length - 10} more</li>}
+                  </ul>
+                )}
+                {bulkResult.invalid.length > 0 && (
+                  <p className="text-red-600">Not valid: {bulkResult.invalid.join(', ')}</p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Membership list */}

@@ -109,6 +109,13 @@ function Sidebar({ collapsed, isOpen, onClose }) {
       type: "single",
     },
     {
+      id: "payments",
+      label: "Payments",
+      icon: CreditCard,
+      path: "/payments",
+      type: "single",
+    },
+    {
       id: "users",
       label: "Users",
       icon: UserCog,

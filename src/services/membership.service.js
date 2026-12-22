@@ -47,6 +47,9 @@ const membershipService = {
     return handleApiResponse(api.post(MEMBERSHIP_ENDPOINTS.USER_MEMBERSHIPS, payload));
   },
 
+  createUserMembershipsBulk: async (payload) =>
+    handleApiResponse(api.post(`${MEMBERSHIP_ENDPOINTS.USER_MEMBERSHIPS}/bulk`, payload)),
+
   getUserMemberships: async (params = {}) => {
     console.log('[MembershipService] Fetching user memberships with params:', params);
     return handleApiResponse(api.get(MEMBERSHIP_ENDPOINTS.USER_MEMBERSHIPS, { params }));

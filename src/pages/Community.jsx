@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Loader2, RefreshCw, Trash2, CheckCircle, MessagesSquare, XCircle, ExternalLink } from 'lucide-react';
+import { Loader2, RefreshCw, RotateCcw, Trash2, CheckCircle, MessagesSquare, XCircle, ExternalLink } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import communityService from '../services/community.service';
 
@@ -75,10 +75,13 @@ function Community() {
     setBusyId(null);
   };
 
-  const handleResolve = async (item) => {
+  const handleStatus = async (item, resolved) => {
     setBusyId(item.id);
-    const res = await communityService.resolveHelpRequest(item.id);
-    if (res.success) setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, status: 'RESOLVED' } : i)));
+    const res = resolved
+      ? await communityService.resolveHelpRequest(item.id)
+      : await communityService.reopenHelpRequest(item.id);
+    if (res.success)
+      setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, status: resolved ? 'RESOLVED' : 'OPEN' } : i)));
     else setError(res.message || 'Failed to update');
     setBusyId(null);
   };
@@ -191,11 +194,20 @@ function Community() {
                   <div className="flex items-center gap-2 shrink-0">
                     {tab === 'help' && item.status !== 'RESOLVED' && (
                       <button
-                        onClick={() => handleResolve(item)}
+                        onClick={() => handleStatus(item, true)}
                         disabled={busyId === item.id}
                         className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
                       >
                         <CheckCircle className="h-3.5 w-3.5" /> Mark resolved
+                      </button>
+                    )}
+                    {tab === 'help' && item.status === 'RESOLVED' && (
+                      <button
+                        onClick={() => handleStatus(item, false)}
+                        disabled={busyId === item.id}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" /> Reopen
                       </button>
                     )}
                     <button
